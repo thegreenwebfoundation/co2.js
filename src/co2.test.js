@@ -328,6 +328,52 @@ describe("co2", () => {
     });
   });
 
+  describe.each([3, 4])(
+    "SWDM v%i with device grid intensity overrides",
+    (version) => {
+      describe.each(["perByteTrace", "perVisitTrace"])("%s", (method) => {
+        const model = new CO2({ model: "swd", version });
+        const trace = (device) =>
+          model[method](MILLION, false, {
+            dataReloadRatio: 0.25,
+            firstVisitPercentage: 0.75,
+            returnVisitPercentage: 0.25,
+            gridIntensity: { device },
+          });
+
+        it("reports the global intensity fallback for an unknown country", () => {
+          const fallback = trace();
+          const result = trace({ country: "ZZZ" });
+          const expected = fallback.variables.gridIntensity.device;
+
+          expect(result.co2).toBe(fallback.co2);
+          expect(result.variables.gridIntensity.device).toEqual(expected);
+          expect(
+            JSON.parse(JSON.stringify(result)).variables.gridIntensity.device
+          ).toEqual(expected);
+        });
+
+        it("reports and uses the intensity for a known country", () => {
+          const result = trace({ country: "POL" });
+          const value = Number(averageIntensity.data.POL);
+
+          expect(result.variables.gridIntensity.device).toEqual({
+            country: "POL",
+            value,
+          });
+          expect(result.co2).toBe(trace(value).co2);
+        });
+
+        it("preserves an explicit zero intensity", () => {
+          const result = trace(0);
+
+          expect(result.variables.gridIntensity.device).toEqual({ value: 0 });
+          expect(result.co2).toBeLessThan(trace().co2);
+        });
+      });
+    }
+  );
+
   describe("Custom device intensity", () => {
     const co2 = new CO2();
     it("expects an object or number", () => {
