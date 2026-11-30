@@ -41,19 +41,22 @@ function parseByteTraceOptions(options = {}, version = 3, green = false) {
   function setIntensity(segment, segmentIntensity) {
     if (segmentIntensity || segmentIntensity === 0) {
       if (typeof segmentIntensity === "object") {
-        if (!averageIntensity.data[segmentIntensity.country?.toUpperCase()]) {
+        const country = segmentIntensity.country;
+        const intensity = parseFloat(
+          averageIntensity.data[country?.toUpperCase()]
+        );
+        if (Number.isNaN(intensity)) {
           console.warn(
-            `"${segmentIntensity.country}" is not a valid country. Please use a valid 3 digit ISO 3166 country code. \nSee https://developers.thegreenwebfoundation.org/co2js/data/ for more information. \nFalling back to global average grid intensity.`
+            `"${country}" is not a valid country. Please use a valid 3 digit ISO 3166 country code. \nSee https://developers.thegreenwebfoundation.org/co2js/data/ for more information. \nFalling back to global average grid intensity.`
           );
           adjustments.gridIntensity[segment] = {
             value: globalGridIntensity,
           };
+          return;
         }
         adjustments.gridIntensity[segment] = {
-          country: segmentIntensity.country,
-          value: parseFloat(
-            averageIntensity.data[segmentIntensity.country?.toUpperCase()]
-          ),
+          country,
+          value: intensity,
         };
       } else if (typeof segmentIntensity === "number") {
         adjustments.gridIntensity[segment] = {
