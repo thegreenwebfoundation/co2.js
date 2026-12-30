@@ -581,6 +581,30 @@ describe("co2", () => {
 
       expect(res.variables.greenHostingFactor).toBe(1);
     });
+
+    it("returns segmented perByteTrace emissions summing to total when green is true", () => {
+      const segmentedCo2 = new CO2({
+        model: "swd",
+        version: 4,
+        results: "segment",
+      });
+      const res = segmentedCo2.perByteTrace(GIGABYTE, true);
+      const {
+        dataCenterOperationalCO2e,
+        dataCenterCO2e,
+        networkCO2e,
+        consumerDeviceCO2e,
+        total,
+      } = res.co2;
+
+      expect(dataCenterOperationalCO2e).toBeCloseTo(0, 3);
+      expect(dataCenterCO2e).toBeCloseTo(SWDV4.DC_EMBODIED_EMISSIONS_GB, 3);
+      expect(total).toBeCloseTo(SWDV4.PERBYTE_EMISSIONS_GB_GREEN, 3);
+      expect(dataCenterCO2e + networkCO2e + consumerDeviceCO2e).toBeCloseTo(
+        total,
+        3
+      );
+    });
   });
 
   describe("Using the perVisitTrace method in SWDM v4", () => {
@@ -641,6 +665,35 @@ describe("co2", () => {
       });
 
       expect(res.variables.greenHostingFactor).toBe(1);
+    });
+
+    it("returns segmented perVisitTrace emissions summing to firstVisitCO2e when green is true", () => {
+      const segmentedCo2 = new CO2({
+        model: "swd",
+        version: 4,
+        results: "segment",
+      });
+      const res = segmentedCo2.perVisitTrace(GIGABYTE, true, {
+        firstVisitPercentage: 0.75,
+        returnVisitPercentage: 0.25,
+        dataReloadRatio: 0.2,
+      });
+      const {
+        dataCenterOperationalCO2e,
+        dataCenterCO2e,
+        networkCO2e,
+        consumerDeviceCO2e,
+        firstVisitCO2e,
+        total,
+      } = res.co2;
+
+      expect(dataCenterOperationalCO2e).toBeCloseTo(0, 3);
+      expect(dataCenterCO2e).toBeCloseTo(SWDV4.DC_EMBODIED_EMISSIONS_GB, 3);
+      expect(total).toBeCloseTo(SWDV4.PERVISIT_EMISSIONS_GB_GREEN, 3);
+      expect(dataCenterCO2e + networkCO2e + consumerDeviceCO2e).toBeCloseTo(
+        firstVisitCO2e,
+        3
+      );
     });
   });
 });

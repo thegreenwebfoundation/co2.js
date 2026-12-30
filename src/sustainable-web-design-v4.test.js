@@ -64,6 +64,22 @@ describe("sustainable web design model version 4", () => {
       expect(result.network).toBeCloseTo(11.8, 3);
       expect(result.device).toBeCloseTo(24, 3);
     });
+
+    it("applies green hosting factor when green is true", () => {
+      const result = swd.operationalEmissions(GIGABYTE, {}, true);
+      expect(result.dataCenter).toBeCloseTo(0, 3);
+      expect(result.network).toBeCloseTo(29.146, 3);
+      expect(result.device).toBeCloseTo(39.52, 3);
+    });
+
+    it("applies partial greenHostingFactor from options", () => {
+      const result = swd.operationalEmissions(GIGABYTE, {
+        greenHostingFactor: 0.5,
+      });
+      expect(result.dataCenter).toBeCloseTo(13.585, 3);
+      expect(result.network).toBeCloseTo(29.146, 3);
+      expect(result.device).toBeCloseTo(39.52, 3);
+    });
   });
 
   describe("embodied emissions", () => {
@@ -181,6 +197,58 @@ describe("sustainable web design model version 4", () => {
         3
       );
       expect(result.total).toBeCloseTo(SWDV4.PERBYTE_EMISSIONS_GB, 3);
+    });
+
+    it("returns green-adjusted segment emissions matching total for 1GB when green is true", () => {
+      const result = swd.perByte(GIGABYTE, true, true);
+
+      expect(result.dataCenterOperationalCO2e).toBeCloseTo(0, 3);
+      expect(result.networkOperationalCO2e).toBeCloseTo(
+        SWDV4.NETWORK_OPERATIONAL_EMISSIONS_GB,
+        3
+      );
+      expect(result.consumerDeviceOperationalCO2e).toBeCloseTo(
+        SWDV4.DEVICE_OPERATIONAL_EMISSIONS_GB,
+        3
+      );
+      expect(result.totalOperationalCO2e).toBeCloseTo(68.666, 3);
+      expect(result.dataCenterEmbodiedCO2e).toBeCloseTo(
+        SWDV4.DC_EMBODIED_EMISSIONS_GB,
+        3
+      );
+      expect(result.dataCenterCO2e).toBeCloseTo(
+        SWDV4.DC_EMBODIED_EMISSIONS_GB,
+        3
+      );
+      expect(result.networkCO2e).toBeCloseTo(
+        SWDV4.TOTAL_NETWORK_EMISSIONS_GB,
+        3
+      );
+      expect(result.consumerDeviceCO2e).toBeCloseTo(
+        SWDV4.TOTAL_DEVICE_EMISSIONS_GB,
+        3
+      );
+      expect(result.total).toBeCloseTo(SWDV4.PERBYTE_EMISSIONS_GB_GREEN, 3);
+      expect(
+        result.dataCenterCO2e + result.networkCO2e + result.consumerDeviceCO2e
+      ).toBeCloseTo(result.total, 3);
+    });
+
+    it("returns green-adjusted segment emissions matching total for partial greenHostingFactor", () => {
+      const result = swd.perByte(GIGABYTE, false, true, false, {
+        greenHostingFactor: 0.5,
+      });
+
+      expect(result.dataCenterOperationalCO2e).toBeCloseTo(13.585, 3);
+      expect(result.totalOperationalCO2e).toBeCloseTo(82.251, 3);
+      expect(result.dataCenterCO2e).toBeCloseTo(19.513, 3);
+      expect(result.total).toBeCloseTo(
+        SWDV4.PERBYTE_EMISSIONS_GB_GREEN_PARTIAL,
+        3
+      );
+      expect(
+        result.dataCenterCO2e + result.networkCO2e + result.consumerDeviceCO2e
+      ).toBeCloseTo(result.total, 3);
     });
 
     it("returns a rating without segments", () => {
@@ -325,6 +393,47 @@ describe("sustainable web design model version 4", () => {
       expect(result.firstVisitCO2e).toBeCloseTo(148.2, 3);
       expect(result.returnVisitCO2e).toBeCloseTo(29.64, 3);
       expect(result.total).toBeCloseTo(SWDV4.PERVISIT_EMISSIONS_GB, 3);
+    });
+
+    it("returns green-adjusted segment emissions matching firstVisitCO2e when green is true", () => {
+      const result = swd.perVisit(GIGABYTE, true, true, false, {
+        firstVisitPercentage: 0.75,
+        returnVisitPercentage: 0.25,
+        dataReloadRatio: 0.2,
+      });
+
+      expect(result.dataCenterOperationalCO2e).toBeCloseTo(0, 3);
+      expect(result.totalOperationalCO2e).toBeCloseTo(68.666, 3);
+      expect(result.dataCenterCO2e).toBeCloseTo(
+        SWDV4.DC_EMBODIED_EMISSIONS_GB,
+        3
+      );
+      expect(result.firstVisitCO2e).toBeCloseTo(121.03, 3);
+      expect(result.returnVisitCO2e).toBeCloseTo(24.206, 3);
+      expect(result.total).toBeCloseTo(SWDV4.PERVISIT_EMISSIONS_GB_GREEN, 3);
+      expect(
+        result.dataCenterCO2e + result.networkCO2e + result.consumerDeviceCO2e
+      ).toBeCloseTo(result.firstVisitCO2e, 3);
+    });
+
+    it("returns green-adjusted segment emissions matching firstVisitCO2e for partial greenHostingFactor", () => {
+      const result = swd.perVisit(GIGABYTE, false, true, false, {
+        greenHostingFactor: 0.5,
+        firstVisitPercentage: 0.75,
+        returnVisitPercentage: 0.25,
+        dataReloadRatio: 0.2,
+      });
+
+      expect(result.dataCenterOperationalCO2e).toBeCloseTo(13.585, 3);
+      expect(result.dataCenterCO2e).toBeCloseTo(19.513, 3);
+      expect(result.firstVisitCO2e).toBeCloseTo(134.615, 3);
+      expect(result.total).toBeCloseTo(
+        SWDV4.PERVISIT_EMISSIONS_GB_GREEN_PARTIAL,
+        3
+      );
+      expect(
+        result.dataCenterCO2e + result.networkCO2e + result.consumerDeviceCO2e
+      ).toBeCloseTo(result.firstVisitCO2e, 3);
     });
 
     it("returns a rating without segments", () => {

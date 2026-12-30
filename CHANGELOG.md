@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased
 - Add carbon.txt validator lookup functionality #273
 - Add subpath exports for estimation models #271
+- Apply green hosting factor to SWDM v4 operational data center emissions so segmented results match total in perByte and firstVisitCO2e in perVisit #295
 <!-- - _(Add a summary of your feature, and if relevant the issue, in your PR for merging into `main`)_ -->
 
 ## Released
