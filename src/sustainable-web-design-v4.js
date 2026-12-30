@@ -103,11 +103,13 @@ class SustainableWebDesign {
    *
    * @param {number} bytes
    * @param {object} options
+   * @param {boolean} green
    * @returns {object}
    */
-  operationalEmissions(bytes, options = {}) {
+  operationalEmissions(bytes, options = {}, green = false) {
     const { dataCenter, network, device } =
       this.operationalEnergyPerSegment(bytes);
+    const greenHostingFactor = getGreenHostingFactor(green, options);
 
     let dataCenterGridIntensity = GLOBAL_GRID_INTENSITY;
     let networkGridIntensity = GLOBAL_GRID_INTENSITY;
@@ -129,7 +131,8 @@ class SustainableWebDesign {
       }
     }
 
-    const dataCenterEmissions = dataCenter * dataCenterGridIntensity;
+    const dataCenterEmissions =
+      dataCenter * dataCenterGridIntensity * (1 - greenHostingFactor);
     const networkEmissions = network * networkGridIntensity;
     const deviceEmissions = device * deviceGridIntensity;
 
@@ -198,14 +201,16 @@ class SustainableWebDesign {
       return 0;
     }
 
-    const operationalEmissions = this.operationalEmissions(bytes, options);
+    const operationalEmissions = this.operationalEmissions(
+      bytes,
+      options,
+      green
+    );
     const embodiedEmissions = this.embodiedEmissions(bytes);
-    const greenHostingFactor = getGreenHostingFactor(green, options);
 
     const totalEmissions = {
       dataCenter:
-        operationalEmissions.dataCenter * (1 - greenHostingFactor) +
-        embodiedEmissions.dataCenter,
+        operationalEmissions.dataCenter + embodiedEmissions.dataCenter,
       network: operationalEmissions.network + embodiedEmissions.network,
       device: operationalEmissions.device + embodiedEmissions.device,
     };
@@ -252,8 +257,11 @@ class SustainableWebDesign {
     let firstViewRatio = 1;
     let returnViewRatio = 0;
     let dataReloadRatio = 0;
-    const greenHostingFactor = getGreenHostingFactor(green, options);
-    const operationalEmissions = this.operationalEmissions(bytes, options);
+    const operationalEmissions = this.operationalEmissions(
+      bytes,
+      options,
+      green
+    );
     const embodiedEmissions = this.embodiedEmissions(bytes);
 
     if (bytes < 1) {
@@ -278,7 +286,7 @@ class SustainableWebDesign {
     // NOTE: First visit emissions are calculated as the sum of all three segments without any caching.
 
     const firstVisitEmissions =
-      operationalEmissions.dataCenter * (1 - greenHostingFactor) +
+      operationalEmissions.dataCenter +
       embodiedEmissions.dataCenter +
       operationalEmissions.network +
       embodiedEmissions.network +
